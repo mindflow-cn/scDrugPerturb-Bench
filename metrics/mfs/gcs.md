@@ -1,6 +1,6 @@
 #  Generate a Python Program for Direction-stratified Pooled GCS with NS Handling
 
-请基于已有 Python 程序/home/ubuntu/duanshm/eval_scDrugPerturb_bench/mfs/run_gcs_evaluation.py修改，用于计算 **Direction-stratified Pooled Gene-set Coherence Score (dGCS)**，并支持三类 relation：
+请基于已有 Python 程序 `metrics/mfs/run_gcs_evaluation.py` 修改，用于计算 **Direction-stratified Pooled Gene-set Coherence Score (dGCS)**，并支持三类 relation：
 
 * `UP`: 真实药物扰动中该基因显著上调
 * `DOWN`: 真实药物扰动中该基因显著下调
@@ -1042,4 +1042,3 @@ NCS_b = 0.5
 8. 主结果为 benchmark-aware hierarchical median aggregation。
 9. 如果某方向组有效 unit 数小于 `m_min`，该方向组无效。
 10. 必须输出所有中间结果，方便检查。
-

@@ -574,7 +574,7 @@ def parse_args() -> EvalConfig:
     parser.add_argument("--mmd-sigma", type=float, default=None)
     parser.add_argument("--cellline-col", type=str, default=None)
     parser.add_argument("--method-name", type=str, required=False, default=None)
-    parser.add_argument("--results-dir", type=str, default="/home/geyu0416/vc_method_eval/results")
+    parser.add_argument("--results-dir", type=str, default="results")
     parser.add_argument("--gsea-n-perm", type=int, default=1000)
     parser.add_argument("--gene-name-map-path", type=str, default=None)
     parser.add_argument("--n-jobs", type=int, default=-1)

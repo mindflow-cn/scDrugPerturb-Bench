@@ -1,6 +1,6 @@
 # vc_method_eval
 
-评估药物扰动虚拟细胞（Virtual Cell）模型的框架。给定预测基因表达与真实基因表达（H5AD 格式），计算多维度评估指标。
+评估药物扰动虚拟细胞（Virtual Cell）模型的框架。给定预测基因表达与真实基因表达（H5AD 格式），计算多维度评估指标。其中 MSE、E-distance、Distribution MMD、PCC-delta、logFC Spearman、DE AUPRC 和 DE F1 对应论文中的七项 Expression Similarity Score（ESS）指标；Pathway Spearman 和 Pathway Sign Accuracy 对应论文中的两项通路层面 MFS 指标。
 
 ## 评估指标
 

@@ -1,6 +1,6 @@
-# MFS v2 — Multi-Facet Scoring Framework for Drug Perturbation Prediction
+# MFS v2 — Gene-level Mechanism Fidelity Evaluation
 
-A unified evaluation framework for benchmarking single-cell drug perturbation prediction models using four complementary metrics: **PCS**, **ESR**, **dGCS+NCS**, and **MSS**.
+This module implements the gene-level portion of the manuscript's Mechanism Fidelity Score (MFS). It reports four complementary outputs: **PCS**, **ESR**, **dGCS+NCS**, and **MSS**. Pathway Spearman and Pathway Sign Accuracy, which complete the six-metric manuscript MFS, are implemented in `../vc_method_eval/`.
 
 ## Overview
 
@@ -196,7 +196,7 @@ pip install numpy scipy pandas anndata
 Run all four metrics at once with shared precomputation:
 
 ```bash
-cd /home/ubuntu/duanshm/eval_scDrugPerturb_bench/mfs_v2
+cd metrics/mfs
 
 python run_all_metrics.py \
     --test_case_file data/dataset/test_case.json \
@@ -223,7 +223,7 @@ python run_all_metrics.py --no_cache ...
 **Custom cache directory:**
 ```bash
 python run_all_metrics.py \
-    --cache_dir /path/to/custom/cache \
+    --cache_dir results/cache \
     ...
 ```
 

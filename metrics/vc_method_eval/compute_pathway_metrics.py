@@ -208,16 +208,13 @@ def _auto_config(n_jobs_arg: int, n_perts: int) -> tuple[int, None]:
     """Compute effective n_jobs from hardware, and print detected config."""
     n_cpu = cpu_count()  # actual allocated CPUs (respects cgroup/container limits)
 
-    # Available memory from /proc/meminfo (fallback: no limit)
+    # Available physical memory reported by the operating system (fallback: no limit)
     mem_gb: float | None = None
     try:
-        with open("/proc/meminfo") as f:
-            for line in f:
-                if line.startswith("MemAvailable:"):
-                    mem_kb = int(line.split()[1])
-                    mem_gb = mem_kb / 1024 / 1024
-                    break
-    except OSError:
+        available_pages = os.sysconf("SC_AVPHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        mem_gb = available_pages * page_size / 1024**3
+    except (OSError, ValueError):
         pass
 
     # Each worker needs ~20 MB for GSEA working arrays (n_perm × pathway_size)
