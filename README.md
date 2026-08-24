@@ -1,5 +1,9 @@
 # scDrugPerturb-Bench
 
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b)](https://www.biorxiv.org/content/10.64898/2026.08.19.745729v1)
+[![Project Website](https://img.shields.io/badge/Project-Website-2188c9)](https://mindflow-cn.github.io/simucella/index.html)
+[![Dataset](https://img.shields.io/badge/Dataset-Hugging%20Face-f3b51b)](https://huggingface.co/datasets/mindflow-cn/scDrugPerturb-Bench)
+
 A benchmark for evaluating whether single-cell perturbation models recover drug-response effects, cell-state distributions, and literature-supported molecular mechanisms.
 
 ## Overview
