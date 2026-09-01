@@ -277,6 +277,17 @@ Both evaluation tracks also emit `csv_metrics.json`, which exposes selected summ
 
 ## Citation
 
-A formal manuscript citation is not yet included in this repository. Until it is available, please cite the [scDrugPerturb-Bench repository](https://github.com/mindflow-cn/scDrugPerturb-Bench) and the source articles identified by `paper_doi` for the test cases you use.
+Please cite scDrugPerturb-Bench as:
+
+```bibtex
+@article{li2026mechanism,
+  title={A mechanism-annotated benchmark reveals limited fidelity to drug-response signatures in single-cell perturbation models},
+  author={Li, Lehang and Duan, Shaoming and Zha, Xinyu and Ye, Fang and Zhang, Yuhao and Zhang, Xinyi and Cao, Yang and Liu, Chuanyi and Fang, Binxing},
+  journal={bioRxiv},
+  pages={2026--08},
+  year={2026},
+  publisher={Cold Spring Harbor Laboratory}
+}
+```
 
 For questions or bug reports, please use the repository's [GitHub Issues](https://github.com/mindflow-cn/scDrugPerturb-Bench/issues).
