@@ -336,7 +336,7 @@ def _evaluate_from_adatas(
             _log_stage(message)
 
     os.makedirs(config.outdir, exist_ok=True)
-    stage("开始校验输入")
+    stage("Validating inputs")
     if adata_real.shape[1] != adata_pred.shape[1]:
         raise ValueError("real/pred gene dimensions mismatch")
     real_genes = np.asarray(adata_real.var_names.astype(str))
@@ -355,7 +355,7 @@ def _evaluate_from_adatas(
 
     perts_all = np.array(sorted(perts_real), dtype=str)
     perts_eval = np.array([p for p in perts_all if p != config.control_pert], dtype=str)
-    stage(f"扰动数={len(perts_eval)}，开始计算 group means")
+    stage(f"Number of perturbations={len(perts_eval)}; computing group means")
     means_real, _ = _group_means(adata_real, config.pert_col, perts_all, config.chunk_size)
     means_pred, _ = _group_means(adata_pred, config.pert_col, perts_all, config.chunk_size)
     p2i = {p: i for i, p in enumerate(perts_all)}
@@ -365,7 +365,7 @@ def _evaluate_from_adatas(
 
     rows_effect: list[dict[str, Any]] = []
     rows_de: list[dict[str, Any]] = []
-    stage("开始计算 effect/de 指标")
+    stage("Computing effect and DE metrics")
     for pert in perts_eval:
         i = p2i[pert]
         delta_real = means_real[i] - ctrl_real
@@ -408,10 +408,10 @@ def _evaluate_from_adatas(
         de_path = os.path.join(config.outdir, "metric_de.csv")
         effect_df.to_csv(effect_path, index=False)
         de_df.to_csv(de_path, index=False)
-        stage(f"已写入中间结果: {effect_path}")
-        stage(f"已写入中间结果: {de_path}")
+        stage(f"Wrote intermediate result: {effect_path}")
+        stage(f"Wrote intermediate result: {de_path}")
 
-    stage("开始计算 pathway 指标（复用 compute_pathway_metrics 逻辑）")
+    stage("Computing pathway metrics using compute_pathway_metrics logic")
     pathways = _parse_gmt(config.gmt_path)
     genes = real_genes
     overlap_count = count_overlapping_pathways(genes, pathways)
@@ -445,9 +445,9 @@ def _evaluate_from_adatas(
     if not config.no_save_intermediate:
         pathway_path = os.path.join(config.outdir, "metric_pathway.csv")
         pathway_df.to_csv(pathway_path, index=False)
-        stage(f"已写入中间结果: {pathway_path}")
+        stage(f"Wrote intermediate result: {pathway_path}")
 
-    stage("开始计算 MMD 指标（并行）")
+    stage("Computing MMD metrics in parallel")
     mmd_n_jobs = _effective_n_jobs(config.n_jobs, len(perts_eval))
     rows_mmd: list[dict[str, float | str]] = Parallel(n_jobs=mmd_n_jobs, prefer="threads")(
         delayed(_compute_one_mmd_pert)(
@@ -465,9 +465,9 @@ def _evaluate_from_adatas(
     if not config.no_save_intermediate:
         mmd_path = os.path.join(config.outdir, "metric_mmd.csv")
         mmd_df.to_csv(mmd_path, index=False)
-        stage(f"已写入中间结果: {mmd_path}")
+        stage(f"Wrote intermediate result: {mmd_path}")
 
-    stage("开始合并指标")
+    stage("Merging metrics")
     result = effect_df.merge(de_df, on="perturbation", how="outer")
     result = result.merge(pathway_df, on="perturbation", how="outer")
     result = result.merge(mmd_df, on="perturbation", how="outer")
@@ -478,8 +478,8 @@ def _evaluate_from_adatas(
     if not config.no_save_intermediate:
         merge_path = os.path.join(config.outdir, "vc_metrics_per_perturbation.csv")
         result.to_csv(merge_path, index=False)
-        stage(f"已写入合并结果: {merge_path}")
-    stage("指标计算完成")
+        stage(f"Wrote merged result: {merge_path}")
+    stage("Metric computation complete")
     return result, agg
 
 
@@ -516,11 +516,12 @@ def evaluate_by_cellline(
             cols_real = ",".join(adata_real.obs.columns.astype(str).tolist())
             cols_pred = ",".join(adata_pred.obs.columns.astype(str).tolist())
             _log_stage(
-                "跳过按细胞系汇总：未找到可用细胞系列。"
-                f"请求列={cellline_col}，real可用列: {cols_real}，pred可用列: {cols_pred}"
+                "Skipping cell-line aggregation: no available cell-line column was found. "
+                f"Requested column={cellline_col}; available real columns: {cols_real}; "
+                f"available pred columns: {cols_pred}"
             )
             return pd.DataFrame()
-        _log_stage(f"按细胞系列自动回退到: {fallback}")
+        _log_stage(f"Automatically fell back to cell-line column: {fallback}")
         cellline_col = fallback
     real_cls = adata_real.obs[cellline_col].astype(str).to_numpy()
     pred_cls = adata_pred.obs[cellline_col].astype(str).to_numpy()
@@ -612,7 +613,7 @@ def parse_args() -> EvalConfig:
 def main():
     cfg = parse_args()
     os.makedirs(cfg.outdir, exist_ok=True)
-    _log_stage("加载 h5ad")
+    _log_stage("Loading h5ad")
     adata_real = _read_h5ad(cfg.adata_real, cfg.backed)
     adata_pred = _read_h5ad(cfg.adata_pred, cfg.backed)
     results, agg = _evaluate_from_adatas(adata_real=adata_real, adata_pred=adata_pred, config=cfg)

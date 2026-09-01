@@ -112,46 +112,48 @@ The manuscript evaluates 12 published perturbation-prediction models and three b
 
 | Method / GitHub | Article | Evaluated version | Year | Title |
 |---|---|---|---:|---|
-| [biolord](https://github.com/nitzanlab/biolord) | [Nature Biotechnology](https://www.nature.com/articles/s41587-023-02079-x) | | 2024 | Disentanglement of single-cell data with biolord |
+| [biolord](https://github.com/nitzanlab/biolord) | [Nature Biotechnology](https://www.nature.com/articles/s41587-023-02079-x) | Commit `b768879`| 2024 | Disentanglement of single-cell data with biolord |
 | [CPA](https://github.com/theislab/cpa) | [Molecular Systems Biology](https://www.embopress.org/doi/full/10.15252/msb.202211517) | `0.8.8` | 2023 | Predicting cellular responses to complex perturbations in high-throughput screens |
 | [LPM](https://github.com/perturblib/perturblib) | [Nature Computational Science](https://www.nature.com/articles/s43588-025-00870-1) | `0.1.0` | 2024 | In silico biological discovery with large perturbation models |
 | [chemCPA](https://github.com/theislab/chemCPA) | [NeurIPS 2022](https://papers.neurips.cc/paper_files/paper/2022/file/aa933b5abc1be30baece1d230ec575a7-Paper-Conference.pdf) | `v2.0-16-g43e830e` | 2022 | Predicting Cellular Responses to Novel Drug Perturbations at a Single-Cell Resolution |
-| [cycleCDR](https://github.com/hliulab/cycleCDR) | [Bioinformatics](https://academic.oup.com/bioinformatics/article/40/Supplement_1/i462/7700878) | | 2024 | Predicting single-cell cellular responses to perturbations using cycle consistency learning |
-| [PRnet](https://github.com/Perturbation-Response-Prediction/PRnet) | [Nature Communications](https://www.nature.com/articles/s41467-024-53457-1) | | 2024 | Predicting transcriptional responses to novel chemical perturbations using deep generative model for drug discovery |
+| [cycleCDR](https://github.com/hliulab/cycleCDR) | [Bioinformatics](https://academic.oup.com/bioinformatics/article/40/Supplement_1/i462/7700878) | Commit `0e4db79`| 2024 | Predicting single-cell cellular responses to perturbations using cycle consistency learning |
+| [PRnet](https://github.com/Perturbation-Response-Prediction/PRnet) | [Nature Communications](https://www.nature.com/articles/s41467-024-53457-1) | Commit `f19174b`| 2024 | Predicting transcriptional responses to novel chemical perturbations using deep generative model for drug discovery |
 | [STATE / ST](https://github.com/ArcInstitute/state) | [bioRxiv](https://www.biorxiv.org/content/10.1101/2025.06.26.661135v1) | `v0.10.2` | 2025 | Predicting cellular responses to perturbation across diverse contexts with State |
 | [XPert](https://github.com/GSanShui/XPert) | [Nature Machine Intelligence](https://www.nature.com/articles/s42256-025-01165-w) | Commit `d53ff49` | 2025 | XPert: A Knowledge-Informed Dual-Branch Transformer Model for Predicting Drug-Induced Cellular Perturbation Effects |
 | [Squidiff](https://github.com/siyuh/Squidiff) | [Nature Methods](https://www.nature.com/articles/s41592-025-02877-y) | `1.0.8` | 2025 | Squidiff: predicting cellular development and responses to perturbations using a diffusion model |
 | [PerturbDiff](https://github.com/DeepGraphLearning/PerturbDiff) | [arXiv](https://arxiv.org/html/2602.19685v1) | `0.1.0` | 2026 | PerturbDiff: Functional Diffusion for Single-Cell Perturbation Modeling |
 | [PrePR-CT](https://github.com/reem12345/Cell-Type-Specific-Graphs) | [Nature Machine Intelligence](https://www.nature.com/articles/s42256-026-01202-2) | `v1.0.0-58-g85bed30` | 2026 | Predicting and interpreting cell-type-specific drug responses in the small-data regime using inductive priors |
 | [MAP](https://github.com/MAGIC-AI4Med/MAP) | [bioRxiv](https://www.biorxiv.org/content/10.64898/2026.02.25.708091v1) | Commit `1dc276c` | 2026 | MAP: A Knowledge-driven Framework for Predicting Single-cell Responses for Unprofiled Drugs |
-| [Linear regression (LR)](https://github.com/const-ae/linear_perturbation_prediction-Paper) | [Nature Methods](https://www.nature.com/articles/s41592-025-02772-6) | | 2024 | Deep learning-based predictions of gene perturbation effects do not yet outperform simple linear methods |
-| [Multilayer perceptron (MLP)](https://github.com/const-ae/linear_perturbation_prediction-Paper) | [Nature Methods](https://www.nature.com/articles/s41592-025-02772-6) | | 2024 | Deep learning-based predictions of gene perturbation effects do not yet outperform simple linear methods |
-| [Mean-response predictor (baseMean)](https://github.com/const-ae/linear_perturbation_prediction-Paper) | [Nature Methods](https://www.nature.com/articles/s41592-025-02772-6) | | 2024 | Deep learning-based predictions of gene perturbation effects do not yet outperform simple linear methods |
+| [Linear regression (LR) / Multilayer perceptron (MLP)/Mean-response predictor (baseMean)](https://github.com/const-ae/linear_perturbation_prediction-Paper) | [Nature Methods](https://www.nature.com/articles/s41592-025-02772-6) | Commit `bfa6eee` | 2024 | Deep learning-based predictions of gene perturbation effects do not yet outperform simple linear methods |
+
 
 ## Representation Models
 
-The representation-model catalogue is shown below. The manuscript benchmark evaluates eight frozen single-cell foundation models (scGPT, scFoundation, Geneformer, Nicheformer, TranscriptFormer, SCimilarity, Stack, and STATE / SE) together with PCA as a non-neural baseline. scBERT, UCE, Tahoe-x1, and CellPLM are included in the catalogue for reference but are not part of the manuscript's 4,500 scored evaluations. Evaluated scFMs are used as fixed feature extractors without benchmark-specific fine-tuning.
+The representation-model catalogue is shown below. The manuscript benchmark evaluates eight frozen single-cell foundation models (scGPT, scFoundation, Geneformer, Nicheformer, TranscriptFormer, SCimilarity, Stack, and STATE / SE) together with PCA as a non-neural baseline. Evaluated scFMs are used as fixed feature extractors without benchmark-specific fine-tuning.
+
+### Usage Notes
+
+1. PCA uses the provided code in this repository.
+2. For other scFM models, first clone the corresponding GitHub repository locally, then copy the code under `embedding/scFM` into the root directory of that project. After that, update the data path and output path in `emb_gen_{scFM}.md`, and run Codex or Claude Code with the prompt `Execute according to the instructions in emb_gen_{scFM}.md`.
 
 | Method / GitHub | Article | Parameters | Evaluated version | Year | Title |
 |---|---|---:|---|---:|---|
 | [scGPT](https://github.com/bowang-lab/scGPT) | [Nature Methods](https://www.nature.com/articles/s41592-024-02201-0) | 51.3M | `0.2.5` | 2024 | scGPT: toward building a foundation model for single-cell multi-omics using generative AI |
-| [scFoundation](https://github.com/biomap-research/scFoundation) | [Nature Methods](https://www.nature.com/articles/s41592-024-02305-7) | 119M | | 2024 | Large-scale foundation model on single-cell transcriptomics |
-| [scBERT](https://github.com/TencentAILabHealthcare/scBERT) | [Nature Machine Intelligence](https://www.nature.com/articles/s42256-022-00534-z) | 8.49M | `v1.0.0` | 2022 | scBERT as a large-scale pretrained deep language model for cell type annotation of single-cell RNA-seq data |
-| [UCE](https://github.com/snap-stanford/UCE) | [bioRxiv](https://www.biorxiv.org/content/10.1101/2023.11.28.568918v1) | 1.42B | `v5, 2023-12-01` | 2023 | Universal Cell Embeddings: A Foundation Model for Cell Biology |
-| [Tahoe-x1](https://github.com/tahoebio/tahoe-x1) | [bioRxiv](https://www.biorxiv.org/content/10.1101/2025.10.23.683759v1) | 3B | Commit `7dfe74f` | 2025 | Tahoe-x1: Scaling Perturbation-Trained Single-Cell Foundation Models to 3 Billion Parameters |
+| [scFoundation](https://github.com/biomap-research/scFoundation) | [Nature Methods](https://www.nature.com/articles/s41592-024-02305-7) | 119M | Commit `397631c`| 2024 | Large-scale foundation model on single-cell transcriptomics |
 | [Geneformer](https://huggingface.co/ctheodoris/Geneformer) | [Nature](https://www.nature.com/articles/s41586-023-06139-9) | 10M | `0.1.0` | 2023 | Transfer learning enables predictions in network biology |
-| [CellPLM](https://github.com/OmicsML/CellPLM) | [ICLR 2024](https://openreview.net/pdf?id=BKXvPDekud) | | | 2024 | CellPLM: Pre-training of Cell Language Model Beyond Single Cells |
 | [Nicheformer](https://github.com/theislab/nicheformer) | [Nature Methods](https://www.nature.com/articles/s41592-025-02814-z) | 47.18M | Commit `485cadb` | 2025 | Nicheformer: a foundation model for single-cell and spatial omics |
 | [TranscriptFormer](https://github.com/czi-ai/transcriptformer) | [Science](https://www.science.org/doi/epdf/10.1126/science.aec8514) | 430M | `0.6.1` | 2026 | TranscriptFormer: A generative cell atlas across 1.5 billion years of evolution |
 | [SCimilarity](https://github.com/Genentech/scimilarity) | [Nature](https://www.nature.com/articles/s41586-024-08411-y) | 31.3M | `v0.4.1` | 2024 | A cell atlas foundation model for scalable search of similar human cells |
 | [Stack](https://github.com/ArcInstitute/stack) | [bioRxiv](https://www.biorxiv.org/content/10.64898/2026.01.09.698608v1) | 217.5M | `arc-stack 0.1.3` | 2026 | Stack: In-Context Learning of Single-Cell Biology |
 | [STATE / SE](https://github.com/ArcInstitute/state) | [bioRxiv](https://www.biorxiv.org/content/10.1101/2025.06.26.661135v1) | 600M | `v0.10.2` | 2025 | Predicting cellular responses to perturbation across diverse contexts with State |
-| PCA | | | | | |
+
 
 ## Repository Structure
 
 ```text
 scDrugPerturb-Bench/
+├── assets/                     # Figures and visual assets
+├── embedding/                  # Embedding generation scripts and notes
 ├── metrics/
 │   ├── mfs/                    # PCS, ESR, dGCS/NCS, and MSS
 │   └── vc_method_eval/         # Expression, pathway, and distribution metrics

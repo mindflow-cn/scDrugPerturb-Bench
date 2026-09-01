@@ -1,30 +1,32 @@
 # vc_method_eval
 
-评估药物扰动虚拟细胞（Virtual Cell）模型的框架。给定预测基因表达与真实基因表达（H5AD 格式），计算多维度评估指标。其中 MSE、E-distance、Distribution MMD、PCC-delta、logFC Spearman、DE AUPRC 和 DE F1 对应论文中的七项 Expression Similarity Score（ESS）指标；Pathway Spearman 和 Pathway Sign Accuracy 对应论文中的两项通路层面 MFS 指标。
+This framework evaluates drug-perturbation Virtual Cell models. Given predicted and observed gene expression profiles in H5AD format, it computes multi-dimensional evaluation metrics. MSE, E-distance, Distribution MMD, PCC-delta, logFC Spearman, DE AUPRC, and DE F1 correspond to the seven Expression Similarity Score (ESS) metrics in the manuscript. Pathway Spearman and Pathway Sign Accuracy correspond to the two pathway-level MFS metrics in the manuscript.
 
-## 评估指标
+The expression-similarity metric implementation mainly references and builds on the [ArcInstitute/cell-eval](https://github.com/ArcInstitute/cell-eval.git) project.
 
-| 指标 | 类别 | 说明 |
+## Evaluation Metrics
+
+| Metric | Category | Description |
 |------|------|------|
-| `effect_mse` | 效应 | 预测与真实 log fold-change 向量的均方误差 |
-| `effect_pearson` | 效应 | log fold-change 向量的 Pearson 相关系数 |
-| `de_auprc` | 差异表达 | 差异表达基因检测的 AUPRC（阈值 \|logFC\| > 0.25） |
-| `de_f1` | 差异表达 | DE 基因二分类 F1 分数 |
-| `logfc_spearman` | 差异表达 | log fold-change 的 Spearman 相关系数 |
-| `pathway_spearman` | 通路 | 各通路 NES（富集分数）的 Spearman 相关系数 |
-| `pathway_sign_accuracy` | 通路 | 显著通路方向预测准确率 |
-| `e_distance` | 分布 | 预测与真实细胞分布的经验 Energy distance |
-| `distribution_mmd2` | 分布 | RBF 核最大均值差异（细胞分布距离） |
+| `effect_mse` | Effect | Mean squared error between predicted and observed log fold-change vectors |
+| `effect_pearson` | Effect | Pearson correlation between log fold-change vectors |
+| `de_auprc` | Differential expression | AUPRC for differentially expressed gene detection, using threshold \|logFC\| > 0.25 |
+| `de_f1` | Differential expression | Binary F1 score for DE genes |
+| `logfc_spearman` | Differential expression | Spearman correlation of log fold-change values |
+| `pathway_spearman` | Pathway | Spearman correlation between pathway NES enrichment scores |
+| `pathway_sign_accuracy` | Pathway | Directional prediction accuracy for significant pathways |
+| `e_distance` | Distribution | Empirical Energy distance between predicted and observed cell distributions |
+| `distribution_mmd2` | Distribution | RBF-kernel maximum mean discrepancy for cell-distribution distance |
 
-## 安装
+## Installation
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 使用方法
+## Usage
 
-### 一键评估（推荐）
+### One-Command Evaluation (Recommended)
 
 ```bash
 python run_vc_eval.py \
@@ -35,20 +37,20 @@ python run_vc_eval.py \
   --gmt-path KEGG_2021_Human.gmt
 ```
 
-### 模块化评估
+### Modular Evaluation
 
-模块化脚本可单独运行：`compute_effect_metrics.py`、`compute_de_metrics.py`、`compute_pathway_metrics.py`、`compute_mmd_metric.py`，最后用 `merge_metrics.py` 合并结果。
+The modular scripts can also be run separately: `compute_effect_metrics.py`, `compute_de_metrics.py`, `compute_pathway_metrics.py`, and `compute_mmd_metric.py`. Use `merge_metrics.py` to merge the results at the end.
 
-## 输入要求
+## Input Requirements
 
-- `adata_pred` / `adata_real`：H5AD 格式，基因维度（`var_names`）和扰动标签必须一致
-- `control_pert`：对照组扰动 ID（如 DMSO）
-- `gmt_path`：GMT 格式通路基因集文件（通路分析需要）
+- `adata_pred` / `adata_real`: H5AD format. Gene dimensions (`var_names`) and perturbation labels must match.
+- `control_pert`: control-group perturbation ID, such as DMSO.
+- `gmt_path`: pathway gene-set file in GMT format, required for pathway analysis.
 
-## 输出文件
+## Output Files
 
-| 文件 | 说明 |
+| File | Description |
 |------|------|
-| `vc_metrics_per_perturbation.csv` | 每个扰动条件的完整指标 |
-| `vc_metrics_aggregate.csv` | 各指标汇总统计（均值、标准差等） |
-| `vc_metrics_aggregate.json` | 汇总统计 JSON 格式 |
+| `vc_metrics_per_perturbation.csv` | Complete metrics for each perturbation condition |
+| `vc_metrics_aggregate.csv` | Aggregate statistics for each metric, including mean and standard deviation |
+| `vc_metrics_aggregate.json` | Aggregate statistics in JSON format |
