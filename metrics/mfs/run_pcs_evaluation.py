@@ -33,6 +33,7 @@ from pcs_hierarchical import (
     dataset_summary_to_dict
 )
 from precompute import UnitEffectCache
+from test_case_loader import get_test_case_cell_type, validate_benchmark_cell_types
 
 
 # ---------------------------------------------------------------------------
@@ -113,6 +114,7 @@ def run_pcs_evaluation_for_benchmark(
     B_bootstrap: int = 2000,
     sample_col: str = 'orig.ident',
     cache_path: str = None,
+    source_type: str = None,
 ):
     """
     运行单个benchmark的PCS评估
@@ -127,6 +129,8 @@ def run_pcs_evaluation_for_benchmark(
         B_bootstrap: bootstrap迭代次数
         sample_col: 样本列名
     """
+    benchmark = {'benchmark_id': benchmark_id, 'test_cases': test_cases, 'source_type': source_type}
+    validate_benchmark_cell_types(benchmark)
     print(f"\n处理 Benchmark: {benchmark_id}")
     print(f"   Test cases数: {len(test_cases)}")
 
@@ -134,9 +138,9 @@ def run_pcs_evaluation_for_benchmark(
     calculator = PCSCalculator(k_pseudo=k_pseudo, B_bootstrap=B_bootstrap)
 
     # ---- Cache fast path ----
-    if cache_path and os.path.exists(cache_path):
+    cache_df = UnitEffectCache.load_for_benchmark(cache_path, benchmark)
+    if cache_df is not None:
         print(f"\n  [cache] Loading precomputed units from {cache_path}")
-        cache_df = UnitEffectCache.load(cache_path)
         all_results = _pcs_results_from_cache(cache_df, benchmark_id)
         print(f"   完成！从缓存加载了 {len(all_results)} 个基因的PCS")
 
@@ -207,6 +211,7 @@ def run_pcs_evaluation_for_benchmark(
         
         # 提取test case信息
         target_genes = tc.get('target_genes', [])
+        cell_type = get_test_case_cell_type(tc, source_type, optional=False)
         
         # 获取关系（支持两种格式）
         if 'relation' in tc:
@@ -280,7 +285,7 @@ def run_pcs_evaluation_for_benchmark(
                         gene=gene,
                         treatment_group=pred_id,
                         expected_direction=relation,
-                        cell_type=None,  # 不再按细胞类型筛选，因为已经在dose_groups层面筛选了
+                        cell_type=cell_type,
                         sample_col=None,
                         adata_real=adata_real
                     )
@@ -555,6 +560,7 @@ def run_all_benchmarks(
                 B_bootstrap=B_bootstrap,
                 sample_col=sample_col,
                 cache_path=_cache_path,
+                source_type=benchmark.get('source_type'),
             )
             
             # 保存结果

@@ -33,6 +33,7 @@ from run_esr_evaluation import run_all_benchmarks_esr as run_esr_for_dataset
 from run_gcs_evaluation import run_gcs_for_dataset
 from run_mss_evaluation import run_mss_for_dataset
 from precompute import UnitEffectCache
+from test_case_loader import load_test_cases
 
 
 def run_all_metrics(
@@ -110,6 +111,9 @@ def run_all_metrics(
     else:
         print(f"  metrics:         all (PCS + ESR + dGCS/NCS + MSS)")
 
+    # Validate patient cell types outside the per-stage error/fallback handlers.
+    # A malformed configuration must stop both cached and independent runs.
+    benchmarks, _ = load_test_cases(test_case_file)
     os.makedirs(output_dir, exist_ok=True)
 
     start_time_total = time.time()
@@ -128,8 +132,6 @@ def run_all_metrics(
         t0 = time.time()
         _cache_dir = cache_dir or os.path.join(output_dir, 'precompute_cache')
         try:
-            from test_case_loader import load_test_cases
-            benchmarks, _ = load_test_cases(test_case_file)
             print(f"  Loaded {len(benchmarks)} benchmark(s)")
             print(f"  Cache directory: {_cache_dir}")
             print(f"  k_pseudo={k_pseudo}, B_bootstrap={B_bootstrap}, "

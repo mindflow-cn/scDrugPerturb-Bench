@@ -144,6 +144,20 @@ data/
 - **ground_truth.h5ad** — Real treated data. `obs['orig.ident']` contains dose/time labels.
 - **prediction.h5ad** — Model-predicted treated data. Same `orig.ident` structure.
 
+For `source_type: "patient_sample"`, every entry in `test_cases` must have an
+explicit, nonempty string `cell_type`. Missing, null, blank, or non-string values
+raise `ValueError("数据错误")` before H5AD or cache access; `default_cell_subset`
+does not satisfy this requirement. All four metrics, including shared
+precomputation and MSS background genes, first select experimental groups and
+then retain cells whose `obs['cell_type']` exactly matches the configured value.
+The selected expression matrix is `adata.X`. Cell-type labels are not split or
+matched approximately. Existing behavior for other `source_type` values is
+preserved.
+
+Patient cache rows record `cell_type`. Caches without this column, or with a
+different cell type for a test case, are ignored and effects are recomputed from
+H5AD. Previously generated patient scores must be recomputed to apply filtering.
+
 ### Test Case JSON Format
 
 Each benchmark has a `test_case.json`:

@@ -30,6 +30,7 @@ from pcs_calculator import PCSCalculator, filter_adata_by_groups
 from esr_calculator import ESRCalculator, ESRResult, esr_results_to_dataframe
 from precompute import UnitEffectCache
 from run_pcs_evaluation import _pcs_results_from_cache
+from test_case_loader import get_test_case_cell_type, validate_benchmark_cell_types
 
 
 def run_esr_evaluation_for_benchmark(
@@ -44,6 +45,7 @@ def run_esr_evaluation_for_benchmark(
     tau: float = 0.5,
     lambda_penalty: float = 0.5,
     cache_path: str = None,
+    source_type: str = None,
 ):
     """
     运行单个benchmark的ESR评估（集成PCS计算）
@@ -60,13 +62,15 @@ def run_esr_evaluation_for_benchmark(
         tau: 最小效应量阈值
         lambda_penalty: IQR惩罚系数
     """
+    benchmark = {'benchmark_id': benchmark_id, 'test_cases': test_cases, 'source_type': source_type}
+    validate_benchmark_cell_types(benchmark)
     print(f"\n处理 Benchmark: {benchmark_id}")
     print(f"   Test cases数: {len(test_cases)}")
 
     # ---- Cache fast path ----
-    if cache_path and os.path.exists(cache_path):
+    cache_df = UnitEffectCache.load_for_benchmark(cache_path, benchmark)
+    if cache_df is not None:
         print(f"\n  [cache] Loading precomputed units from {cache_path}")
-        cache_df = UnitEffectCache.load(cache_path)
         all_pcs_results = _pcs_results_from_cache(cache_df, benchmark_id)
         print(f"   完成！从缓存加载了 {len(all_pcs_results)} 个基因-剂量对的PCS")
 
@@ -136,6 +140,7 @@ def run_esr_evaluation_for_benchmark(
         print(f"\n   处理 Test Case {tc_idx}/{len(test_cases)}: {test_id}")
         
         target_genes = tc.get('target_genes', [])
+        cell_type = get_test_case_cell_type(tc, source_type, optional=False)
         relation = tc['relation']
         control_group = tc.get('control', 'C')
         dose_groups = tc['dose_groups']
@@ -185,7 +190,7 @@ def run_esr_evaluation_for_benchmark(
                         gene=gene,
                         treatment_group=treatment_group,
                         expected_direction=relation,
-                        cell_type=None,
+                        cell_type=cell_type,
                         sample_col=None,
                         adata_real=adata_real_all  # 传入真实数据以计算delta_true
                     )
@@ -298,6 +303,7 @@ def run_all_benchmarks_esr(
                 tau=tau,
                 lambda_penalty=lambda_penalty,
                 cache_path=_cache_path,
+                source_type=benchmark.get('source_type'),
             )
             
             all_esr_results.extend(results)

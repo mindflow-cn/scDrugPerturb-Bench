@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from pcs_calculator import PseudoBulkAggregator, HedgesGCalculator, filter_adata_by_groups
 from gcs_calculator import UnitExpander
+from test_case_loader import get_test_case_cell_type, validate_benchmark_cell_types
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +149,8 @@ class UnitEffectCache:
             Mapping from benchmark_id to cache CSV file path.
             Benchmarks that fail are omitted from the dict.
         """
+        for benchmark in benchmarks:
+            validate_benchmark_cell_types(benchmark)
         os.makedirs(self.cache_dir, exist_ok=True)
         cache_paths = {}
 
@@ -190,6 +193,7 @@ class UnitEffectCache:
         sample_col: str,
     ) -> Optional[str]:
         """Precompute all units for one benchmark. Returns cache file path or None."""
+        validate_benchmark_cell_types(benchmark)
         benchmark_id = benchmark.get('benchmark_id', 'unknown')
         test_cases = benchmark.get('test_cases', [])
 
@@ -235,6 +239,7 @@ class UnitEffectCache:
                 continue
 
             # Filter parameters
+            cell_type = get_test_case_cell_type(tc, benchmark.get('source_type'), optional=False)
             control_labels = _parse_control(tc.get('control', ''))
             treatment_labels, _ = _get_treatment_groups(tc)
 
@@ -276,8 +281,8 @@ class UnitEffectCache:
 
             # ---- Pseudobulk ONCE per test_id (key optimization) ----
             try:
-                pb_ctrl = self._aggregator.aggregate(adata_ctrl, None, None)
-                pb_pred = self._aggregator.aggregate(adata_pred, None, None)
+                pb_ctrl = self._aggregator.aggregate(adata_ctrl, cell_type, None)
+                pb_pred = self._aggregator.aggregate(adata_pred, cell_type, None)
             except ValueError as e:
                 for ui in units:
                     all_rows.append(self._make_invalid_row(
@@ -289,7 +294,7 @@ class UnitEffectCache:
             pb_real = None
             if adata_real is not None:
                 try:
-                    pb_real = self._aggregator.aggregate(adata_real, None, None)
+                    pb_real = self._aggregator.aggregate(adata_real, cell_type, None)
                     has_real_effective = True
                 except ValueError:
                     pb_real = None
@@ -300,9 +305,14 @@ class UnitEffectCache:
             if has_real_effective:
                 real_gene_to_idx = {g: i for i, g in enumerate(adata_real.var_names)}
 
-            n_cells_pred = len(adata_pred)
-            n_cells_ctrl = len(adata_ctrl)
-            n_cells_real = len(adata_real) if has_real_effective else 0
+            def selected_cell_count(adata):
+                if cell_type is None:
+                    return len(adata)
+                return int((adata.obs['cell_type'] == cell_type).sum())
+
+            n_cells_pred = selected_cell_count(adata_pred)
+            n_cells_ctrl = selected_cell_count(adata_ctrl)
+            n_cells_real = selected_cell_count(adata_real) if has_real_effective else 0
 
             # ---- Compute per unique gene (once, replicate across conditions) ----
             unique_genes = sorted(set(ui['gene'] for ui in units))
@@ -397,6 +407,7 @@ class UnitEffectCache:
                     'condition_type': ui['condition_type'],
                     'relation': relation,
                     'control': ui['control'],
+                    'cell_type': cell_type,
                     'delta_pred': gr['delta_pred'],
                     'delta_pred_ci_lower': gr['delta_pred_ci_lower'],
                     'delta_pred_ci_upper': gr['delta_pred_ci_upper'],
@@ -447,6 +458,7 @@ class UnitEffectCache:
             'condition_type': ui['condition_type'],
             'relation': ui['relation'],
             'control': ui['control'],
+            'cell_type': ui.get('cell_type'),
             'delta_pred': np.nan,
             'delta_pred_ci_lower': np.nan,
             'delta_pred_ci_upper': np.nan,
@@ -500,13 +512,39 @@ class UnitEffectCache:
         """Load a precomputed cache CSV file."""
         if not os.path.exists(cache_path):
             raise FileNotFoundError(f"Cache file not found: {cache_path}")
-        df = pd.read_csv(cache_path)
+        df = pd.read_csv(cache_path, converters={'cell_type': str})
         # Convert known boolean columns from string back to bool
         bool_cols = ['pred_ci_crosses_zero', 'true_ci_crosses_zero',
                      'relation_real_consistency', 'is_valid']
         for col in bool_cols:
             if col in df.columns:
                 df[col] = df[col].astype(bool)
+        return df
+
+    @staticmethod
+    def load_for_benchmark(cache_path: str, benchmark: dict) -> Optional[pd.DataFrame]:
+        """Ignore patient caches that lack the requested cell-type provenance."""
+        validate_benchmark_cell_types(benchmark)
+        if not cache_path or not os.path.exists(cache_path):
+            return None
+        df = UnitEffectCache.load(cache_path)
+        patient_cell_types = {}
+        for tc in benchmark.get('test_cases', []):
+            cell_type = get_test_case_cell_type(tc, benchmark.get('source_type'), optional=False)
+            if cell_type is not None:
+                patient_cell_types[tc['test_id']] = cell_type
+
+        if patient_cell_types:
+            bm_df = df[df['benchmark_id'] == benchmark['benchmark_id']]
+            patient_df = bm_df[bm_df['test_id'].isin(patient_cell_types)]
+            compatible = (
+                'cell_type' in patient_df.columns
+                and set(patient_df['test_id']) == set(patient_cell_types)
+                and patient_df['cell_type'].eq(patient_df['test_id'].map(patient_cell_types)).all()
+            )
+            if not compatible:
+                print(f"  [cache] Ignoring cache with missing/mismatched patient cell types: {cache_path}")
+                return None
         return df
 
 

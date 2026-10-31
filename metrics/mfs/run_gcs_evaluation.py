@@ -44,6 +44,7 @@ from gcs_calculator import (
     dataset_summary_to_dict,
 )
 from precompute import UnitEffectCache
+from test_case_loader import validate_benchmark_cell_types
 
 
 # ---------------------------------------------------------------------------
@@ -175,6 +176,7 @@ def compute_gcs_for_benchmark(
     Returns:
         (all_units, dg_up, dg_down, ns_result, bench_result)
     """
+    validate_benchmark_cell_types(benchmark)
     benchmark_id = benchmark.get('benchmark_id', 'unknown')
     test_cases = benchmark.get('test_cases', [])
 
@@ -183,9 +185,9 @@ def compute_gcs_for_benchmark(
     print(f"  Test cases: {len(test_cases)}")
 
     # ---- Cache fast path ----
-    if cache_path and os.path.exists(cache_path):
+    cache_df = UnitEffectCache.load_for_benchmark(cache_path, benchmark)
+    if cache_df is not None:
         print(f"  [cache] Loading precomputed units from {cache_path}")
-        cache_df = UnitEffectCache.load(cache_path)
         all_units = _units_from_cache(cache_df, benchmark_id)
         n_valid = sum(1 for u in all_units if u.is_valid)
         print(f"  [cache] Loaded {len(all_units)} units ({n_valid} valid)")

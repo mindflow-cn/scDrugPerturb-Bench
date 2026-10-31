@@ -41,6 +41,7 @@ from mss_calculator import (
     DatasetMSSSummary,
 )
 from precompute import UnitEffectCache
+from test_case_loader import get_test_case_cell_type, validate_benchmark_cell_types
 
 
 # ---------------------------------------------------------------------------
@@ -236,6 +237,7 @@ def compute_mss_for_benchmark(
     Returns:
         (all_gene_units, mss_results)
     """
+    validate_benchmark_cell_types(benchmark)
     benchmark_id = benchmark.get('benchmark_id', 'unknown')
     test_cases = benchmark.get('test_cases', [])
 
@@ -263,9 +265,9 @@ def compute_mss_for_benchmark(
 
     # ---- Load cache if available ----
     cache_lookup = None
-    if cache_path and os.path.exists(cache_path):
+    cache_df = UnitEffectCache.load_for_benchmark(cache_path, benchmark)
+    if cache_df is not None:
         print(f"  [cache] Loading precomputed units from {cache_path}")
-        cache_df = UnitEffectCache.load(cache_path)
         bm_cache = cache_df[cache_df['benchmark_id'] == benchmark_id]
         # Build lookup: (test_id, gene, condition) -> dict
         cache_lookup = {}
@@ -287,6 +289,7 @@ def compute_mss_for_benchmark(
     for tc_idx, tc in enumerate(test_cases, 1):
         test_id = tc.get('test_id', f'unknown_{tc_idx}')
         target_genes = tc.get('target_genes', [])
+        cell_type = get_test_case_cell_type(tc, benchmark.get('source_type'))
         relation = tc.get('relation', '').upper()
 
         # 验证 relation
@@ -355,7 +358,7 @@ def compute_mss_for_benchmark(
                     condition_type=condition_type,
                     relation=relation,
                     target_genes=target_genes,
-                    cell_type=tc.get('cell_type', tc.get('default_cell_subset', None)),
+                    cell_type=cell_type,
                     sample_col=None,
                     cache_lookup=cache_lookup,
                 )
@@ -369,7 +372,7 @@ def compute_mss_for_benchmark(
                     condition_type=condition_type,
                     relation=relation,
                     target_genes=target_genes,
-                    cell_type=tc.get('cell_type', tc.get('default_cell_subset', None)),
+                    cell_type=cell_type,
                     sample_col=None,
                 )
             tc_units.extend(units)

@@ -27,6 +27,7 @@ from collections import defaultdict
 # 复用 pseudobulk 和 Hedges' g 计算器
 sys.path.insert(0, os.path.dirname(__file__))
 from pcs_calculator import PseudoBulkAggregator, HedgesGCalculator
+from test_case_loader import get_test_case_cell_type, validate_benchmark_cell_types
 
 # ---------------------------------------------------------------------------
 # Dataclasses for each output level
@@ -200,6 +201,7 @@ class UnitExpander:
     @staticmethod
     def expand_benchmark(benchmark: dict) -> List[dict]:
         """展开一个 benchmark 的所有 test cases 为 gene-condition units"""
+        validate_benchmark_cell_types(benchmark)
         benchmark_id = benchmark.get('benchmark_id', '')
         test_cases = benchmark.get('test_cases', [])
         units = []
@@ -252,7 +254,7 @@ class UnitExpander:
                         'condition_type': condition_type,
                         'relation': relation,
                         'control': control,
-                        'cell_type': tc.get('cell_type', tc.get('default_cell_subset', None))
+                        'cell_type': get_test_case_cell_type(tc, benchmark.get('source_type'))
                     })
         return units
 
