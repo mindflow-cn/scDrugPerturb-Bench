@@ -12,6 +12,8 @@ The expression-similarity metric implementation mainly references and builds on 
 | `effect_pearson` | Effect | Pearson correlation between log fold-change vectors |
 | `de_auprc` | Differential expression | AUPRC for differentially expressed gene detection, using threshold \|logFC\| > 0.25 |
 | `de_f1` | Differential expression | Binary F1 score for DE genes |
+| `de_f1_top50` | Differential expression | Symmetric set F1 between predicted and observed Top-50 changed genes ranked by \|delta\| (non-zero changes) |
+| `top50_degs_dir_acc` | Differential expression | Directional sign accuracy on the observed Top-50 changed genes ranked by \|delta\| |
 | `logfc_spearman` | Differential expression | Spearman correlation of log fold-change values |
 | `pathway_spearman` | Pathway | Spearman correlation between pathway NES enrichment scores |
 | `pathway_sign_accuracy` | Pathway | Directional prediction accuracy for significant pathways |

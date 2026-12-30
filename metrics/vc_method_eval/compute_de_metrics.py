@@ -5,6 +5,7 @@ from sklearn.metrics import average_precision_score, f1_score
 
 from common import (
     add_common_arguments,
+    compute_top_k_de_metrics,
     ensure_outdir,
     get_means_with_cache,
     parse_base_args,
@@ -19,7 +20,10 @@ def main():
     parser = argparse.ArgumentParser()
     add_common_arguments(parser)
     parser.add_argument("--de-abs-logfc-threshold", type=float, default=0.25)
+    parser.add_argument("--de-top-k", type=int, default=50)
     args = parser.parse_args()
+    if args.de_top_k <= 0:
+        raise ValueError("--de-top-k must be a positive integer")
     cfg = parse_base_args(args)
     ensure_outdir(cfg.outdir)
 
@@ -60,11 +64,20 @@ def main():
             f1 = 1.0
         else:
             f1 = float(f1_score(labels, pred_sig, zero_division=0))
+        delta_real = means_real[idx] - ctrl_real
+        delta_pred = means_pred[idx] - ctrl_pred
+        de_f1_top50, top50_degs_dir_acc = compute_top_k_de_metrics(
+            delta_real,
+            delta_pred,
+            top_k=args.de_top_k,
+        )
         rows.append(
             {
                 "perturbation": pert,
                 "de_auprc": auprc,
                 "de_f1": f1,
+                "de_f1_top50": de_f1_top50,
+                "top50_degs_dir_acc": top50_degs_dir_acc,
                 "logfc_spearman": safe_corr(logfc_pred, logfc_real, method="spearman"),
             }
         )

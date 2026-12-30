@@ -17,6 +17,7 @@ from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import average_precision_score, f1_score
 from sklearn.metrics.pairwise import pairwise_distances
 
+from common import compute_top_k_de_metrics
 from compute_pathway_metrics import (
     _auto_config as pathway_auto_config,
     _compute_one_pert as compute_one_pathway_pert,
@@ -48,6 +49,7 @@ class EvalConfig:
     gene_name_map_path: str | None
     n_jobs: int
     no_save_intermediate: bool
+    de_top_k: int = 50
 
 
 CELLLINE_METRIC_COLUMNS = [
@@ -55,6 +57,8 @@ CELLLINE_METRIC_COLUMNS = [
     "effect_pearson",
     "de_auprc",
     "de_f1",
+    "de_f1_top50",
+    "top50_degs_dir_acc",
     "logfc_spearman",
     "pathway_spearman",
     "pathway_sign_accuracy",
@@ -70,6 +74,8 @@ VC_CSV_METRIC_MAP = {
     "Effect Pearson  Up": ("effect_pearson", "mean"),
     "DE AUPRC Up": ("de_auprc", "mean"),
     "DE F1 Up": ("de_f1", "mean"),
+    "DE F1 Top-50 Up": ("de_f1_top50", "mean"),
+    "Top-50 DEGs Dir Acc Up": ("top50_degs_dir_acc", "mean"),
     "logFC Spearman  Up": ("logfc_spearman", "mean"),
     "Pathway  Spearman Up": ("pathway_spearman", "mean"),
     "Pathway Sign  Accuracy Up": ("pathway_sign_accuracy", "mean"),
@@ -392,11 +398,18 @@ def _evaluate_from_adatas(
             de_f1 = 1.0
         else:
             de_f1 = float(f1_score(labels, pred_sig, zero_division=0))
+        de_f1_top50, top50_degs_dir_acc = compute_top_k_de_metrics(
+            delta_real,
+            delta_pred,
+            top_k=config.de_top_k,
+        )
         rows_de.append(
             {
                 "perturbation": pert,
                 "de_auprc": de_auprc,
                 "de_f1": de_f1,
+                "de_f1_top50": de_f1_top50,
+                "top50_degs_dir_acc": top50_degs_dir_acc,
                 "logfc_spearman": _safe_corr(logfc_pred, logfc_real, method="spearman"),
             }
         )
@@ -570,6 +583,7 @@ def parse_args() -> EvalConfig:
     parser.add_argument("--max-cells-per-pert", type=int, default=1024)
     parser.add_argument("--random-seed", type=int, default=42)
     parser.add_argument("--de-abs-logfc-threshold", type=float, default=0.25)
+    parser.add_argument("--de-top-k", type=int, default=50)
     parser.add_argument("--gmt-path", type=str, default=None)
     parser.add_argument("--pathway-nes-threshold", type=float, default=1.0)
     parser.add_argument("--mmd-sigma", type=float, default=None)
@@ -583,6 +597,8 @@ def parse_args() -> EvalConfig:
     args = parser.parse_args()
     if args.gsea_n_perm <= 0:
         raise ValueError("--gsea-n-perm must be a positive integer")
+    if args.de_top_k <= 0:
+        raise ValueError("--de-top-k must be a positive integer")
     cellline_col = args.cellline_col.strip() if args.cellline_col is not None else ""
     method_name = args.method_name.strip() if args.method_name is not None else ""
     return EvalConfig(
@@ -607,6 +623,7 @@ def parse_args() -> EvalConfig:
         gene_name_map_path=args.gene_name_map_path,
         n_jobs=args.n_jobs,
         no_save_intermediate=args.no_save_intermediate,
+        de_top_k=args.de_top_k,
     )
 
 

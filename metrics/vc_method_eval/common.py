@@ -142,6 +142,63 @@ def safe_corr(x: np.ndarray, y: np.ndarray, method: str) -> float:
     return float(spearmanr(x, y).correlation)
 
 
+def compute_top_k_de_metrics(
+    delta_real: np.ndarray,
+    delta_pred: np.ndarray,
+    top_k: int = 50,
+) -> tuple[float, float]:
+    """Compute symmetric Top-K DE F1 and Top-K DEGs direction accuracy on expression deltas.
+
+    Top-K DEGs are selected deterministically by descending ``|delta|`` among
+    genes with non-zero change (``|delta| > 0``):
+      - ``de_f1_top50``: set F1 between the predicted Top-K changed genes and
+        the observed Top-K changed genes.
+      - ``top50_degs_dir_acc``: fraction of observed Top-K changed genes whose
+        predicted delta has the same sign as the observed delta.
+    """
+    if top_k <= 0:
+        raise ValueError("top_k must be a positive integer")
+    dr = np.asarray(delta_real, dtype=np.float64)
+    dp = np.asarray(delta_pred, dtype=np.float64)
+    if dr.shape != dp.shape or dr.ndim != 1:
+        raise ValueError("delta_real and delta_pred must be 1D arrays of equal length")
+
+    n_genes = dr.size
+    if n_genes == 0:
+        return float("nan"), float("nan")
+
+    k = min(int(top_k), n_genes)
+
+    abs_real = np.abs(dr)
+    nz_real = np.flatnonzero(abs_real > 0.0)
+    if nz_real.size > 0:
+        order_r = nz_real[np.argsort(-abs_real[nz_real], kind="mergesort")[:k]]
+    else:
+        order_r = np.empty(0, dtype=np.int64)
+
+    abs_pred = np.abs(dp)
+    nz_pred = np.flatnonzero(abs_pred > 0.0)
+    if nz_pred.size > 0:
+        order_p = nz_pred[np.argsort(-abs_pred[nz_pred], kind="mergesort")[:k]]
+    else:
+        order_p = np.empty(0, dtype=np.int64)
+
+    if order_r.size == 0 and order_p.size == 0:
+        de_f1_top = 1.0
+    elif order_r.size == 0 or order_p.size == 0:
+        de_f1_top = 0.0
+    else:
+        inter = int(np.intersect1d(order_r, order_p, assume_unique=True).size)
+        de_f1_top = float(2.0 * inter / (order_r.size + order_p.size))
+
+    if order_r.size == 0:
+        dir_acc_top = float("nan")
+    else:
+        dir_acc_top = float(np.mean(np.sign(dp[order_r]) == np.sign(dr[order_r])))
+
+    return de_f1_top, dir_acc_top
+
+
 def load_group_means_cache(
     outdir: str,
     perts: np.ndarray,
