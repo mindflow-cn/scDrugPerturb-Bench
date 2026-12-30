@@ -17,7 +17,11 @@ from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import average_precision_score, f1_score
 from sklearn.metrics.pairwise import pairwise_distances
 
-from common import compute_top_k_de_metrics
+from common import (
+    compute_top_k_de_metrics,
+    compute_welch_ttest_sig_mask,
+    group_means_and_stds,
+)
 from compute_pathway_metrics import (
     _auto_config as pathway_auto_config,
     _compute_one_pert as compute_one_pathway_pert,
@@ -50,6 +54,7 @@ class EvalConfig:
     n_jobs: int
     no_save_intermediate: bool
     de_top_k: int = 50
+    de_pvalue_threshold: float = 0.05
 
 
 CELLLINE_METRIC_COLUMNS = [
@@ -361,12 +366,16 @@ def _evaluate_from_adatas(
 
     perts_all = np.array(sorted(perts_real), dtype=str)
     perts_eval = np.array([p for p in perts_all if p != config.control_pert], dtype=str)
-    stage(f"Number of perturbations={len(perts_eval)}; computing group means")
-    means_real, _ = _group_means(adata_real, config.pert_col, perts_all, config.chunk_size)
+    stage(f"Number of perturbations={len(perts_eval)}; computing group means and real stds")
+    means_real, stds_real, counts_real = group_means_and_stds(
+        adata_real, config.pert_col, perts_all, config.chunk_size
+    )
     means_pred, _ = _group_means(adata_pred, config.pert_col, perts_all, config.chunk_size)
     p2i = {p: i for i, p in enumerate(perts_all)}
     ctrl_idx = p2i[config.control_pert]
     ctrl_real = means_real[ctrl_idx]
+    ctrl_real_std = stds_real[ctrl_idx]
+    ctrl_real_n = counts_real[ctrl_idx]
     ctrl_pred = means_pred[ctrl_idx]
 
     rows_effect: list[dict[str, Any]] = []
@@ -398,10 +407,20 @@ def _evaluate_from_adatas(
             de_f1 = 1.0
         else:
             de_f1 = float(f1_score(labels, pred_sig, zero_division=0))
+        sig_mask = compute_welch_ttest_sig_mask(
+            mean_ctrl=ctrl_real,
+            std_ctrl=ctrl_real_std,
+            n_ctrl=ctrl_real_n,
+            mean_pert=means_real[i],
+            std_pert=stds_real[i],
+            n_pert=counts_real[i],
+            pvalue_threshold=config.de_pvalue_threshold,
+        )
         de_f1_top50, top50_degs_dir_acc = compute_top_k_de_metrics(
             delta_real,
             delta_pred,
             top_k=config.de_top_k,
+            sig_mask=sig_mask,
         )
         rows_de.append(
             {
@@ -584,6 +603,7 @@ def parse_args() -> EvalConfig:
     parser.add_argument("--random-seed", type=int, default=42)
     parser.add_argument("--de-abs-logfc-threshold", type=float, default=0.25)
     parser.add_argument("--de-top-k", type=int, default=50)
+    parser.add_argument("--de-pvalue-threshold", type=float, default=0.05)
     parser.add_argument("--gmt-path", type=str, default=None)
     parser.add_argument("--pathway-nes-threshold", type=float, default=1.0)
     parser.add_argument("--mmd-sigma", type=float, default=None)
@@ -599,6 +619,8 @@ def parse_args() -> EvalConfig:
         raise ValueError("--gsea-n-perm must be a positive integer")
     if args.de_top_k <= 0:
         raise ValueError("--de-top-k must be a positive integer")
+    if not (0.0 < args.de_pvalue_threshold <= 1.0):
+        raise ValueError("--de-pvalue-threshold must be in (0, 1]")
     cellline_col = args.cellline_col.strip() if args.cellline_col is not None else ""
     method_name = args.method_name.strip() if args.method_name is not None else ""
     return EvalConfig(
@@ -624,6 +646,7 @@ def parse_args() -> EvalConfig:
         n_jobs=args.n_jobs,
         no_save_intermediate=args.no_save_intermediate,
         de_top_k=args.de_top_k,
+        de_pvalue_threshold=args.de_pvalue_threshold,
     )
 
 
