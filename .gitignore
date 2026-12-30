@@ -1,0 +1,10 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local experimental DE-set evaluator copies (not part of canonical vc_method_eval)
+metrics/vc_method_eval_de_set/
+metrics/vc_method_eval_de_set_dual/
+metrics/vc_method_eval_de_set_topn/
